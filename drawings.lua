@@ -1,28 +1,3 @@
-function drawhands(pass)
-    local cx = player.x
-    local cy = player.y + 1.7
-    local cz = player.z
-
-    -- forearms
-    viewbox(pass, cx, cy, cz, -0.38, -0.39, -0.55, 0.18, 0.18, 0.65, 0.65, 0.43, 0.30)
-    viewbox(pass, cx, cy, cz, 0.38, -0.39, -0.55, 0.18, 0.18, 0.65, 0.65, 0.43, 0.30)
-
-    -- palms
-    viewbox(pass, cx, cy, cz, -0.38, -0.30, -0.92, 0.23, 0.17, 0.20, 0.72, 0.51, 0.38)
-    viewbox(pass, cx, cy, cz, 0.38, -0.30, -0.92, 0.23, 0.17, 0.20, 0.72, 0.51, 0.38)
-
-    -- fingers
-    for i = 0, 3 do
-        viewbox(pass, cx, cy, cz, -0.46 + i * 0.055, -0.38, -1.02, 0.045, 0.07, 0.15, 0.72, 0.51, 0.38)
-        viewbox(pass, cx, cy, cz, 0.30 + i * 0.055, -0.38, -1.02, 0.045, 0.07, 0.15, 0.72, 0.51, 0.38)
-    end
-
-    -- thumbs
-    viewbox(pass, cx, cy, cz, -0.53, -0.29, -0.96, 0.09, 0.09, 0.17, 0.72, 0.51, 0.38)
-    viewbox(pass, cx, cy, cz, 0.53, -0.29, -0.96, 0.09, 0.09, 0.17, 0.72, 0.51, 0.38)
-end
-
-
 function devmap(concrete)
       -- floor
     box(0, -0.25, 0, 12, 0.5, 12, 1, 1, 1, concrete)

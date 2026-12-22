@@ -1,6 +1,8 @@
-
 require("drawings")
 require("helpers")
+require("console.devmenu")
+
+local ui = require("lovr-ui2d.ui2d.ui2d")
 
 local notice = require("notice")
 local cmds = require("console.commands")
@@ -16,58 +18,89 @@ function testfunc()
 end
 
 function loadcommands()
-    cmds:add("print", function(txt)
-        print(txt)
-    end)
+    cmds:add(
+        "print",
+        function(txt)
+            print(txt)
+        end
+    )
 
-    cmds:add("out", function(txt)
-        notice.show(txt)
-        console.open = false
-    end)
-
-    cmds:add("fov", function(fov)
-        fov = tonumber(fov)
-
-        if not fov or fov > 170 or fov <= 0 then
-            notice.show("invalid fov (1-170)")
+    cmds:add(
+        "out",
+        function(txt)
+            notice.show(txt)
             console.open = false
-            return
         end
+    )
 
-        game.camera.fov = fov
-        console.open = false
-    end)
+    cmds:add(
+        "fov",
+        function(fov)
+            fov = tonumber(fov)
 
-    cmds:add("getname", function()
-        notice.show(game.plr.name)
-        console.open = false
-    end)
+            if not fov or fov > 170 or fov <= 0 then
+                notice.show("invalid fov (1-170)")
+                console.open = false
+                return
+            end
 
-    cmds:add("showfps", function(state)
-        game.dev.fps = state == "true"
-        console.open = false
-    end)
-
-    cmds:add("bgvol", function(vol)
-        vol = tonumber(vol)
-
-        if not vol or vol < 0 or vol > 1 then
-            notice.show("usage: bgvol <0-1>")
-            return
+            game.camera.fov = fov
+            console.open = false
         end
+    )
 
-        sound_settings.bgvol = vol
-        bgnoise:setVolume(vol)
-        console.open = false
-    end)
+    cmds:add(
+        "getname",
+        function()
+            notice.show(game.plr.name)
+            console.open = false
+        end
+    )
 
-    cmds:add("test", function()
-        testfunc()
-    end)
+    cmds:add(
+        "showfps",
+        function(state)
+            game.dev.fps = state == "true"
+            console.open = false
+        end
+    )
+
+    cmds:add(
+        "bgvol",
+        function(vol)
+            vol = tonumber(vol)
+
+            if not vol or vol < 0 or vol > 1 then
+                notice.show("usage: bgvol <0-1>")
+                return
+            end
+
+            sound_settings.bgvol = vol
+            bgnoise:setVolume(vol)
+            console.open = false
+        end
+    )
+
+    cmds:add(
+        "test",
+        function()
+            testfunc()
+        end
+    )
 end
 
 function lovr.load()
     loadcommands()
+
+    -- imgui
+    ui.Init("lovr", 16)
+    ui.SetColorTheme("dark")
+
+    if devmenu.open then
+        lovr.system.setMouseMode("normal")
+    else
+        lovr.system.setMouseMode("relative")
+    end
 
     -- audio
     bgnoise = lovr.audio.newSource("/assets/bgnoise.wav")
@@ -98,7 +131,6 @@ function lovr.load()
     }
 
     lovr.graphics.setBackgroundColor(0.12, 0.12, 0.14)
-    lovr.system.setMouseMode("relative")
 
     devmap(concrete)
 end
@@ -106,7 +138,12 @@ end
 function lovr.update(dt)
     notice.update(dt)
 
-    if console.open then return end
+    -- imgui input
+    ui.InputInfo()
+
+    if console.open or devmenu.open then
+        return
+    end
 
     dt = math.min(dt, 0.05)
 
@@ -114,10 +151,18 @@ function lovr.update(dt)
     local forward = 0
     local sideways = 0
 
-    if lovr.system.isKeyDown("w") then forward = forward + 1 end
-    if lovr.system.isKeyDown("s") then forward = forward - 1 end
-    if lovr.system.isKeyDown("d") then sideways = sideways + 1 end
-    if lovr.system.isKeyDown("a") then sideways = sideways - 1 end
+    if lovr.system.isKeyDown("w") then
+        forward = forward + 1
+    end
+    if lovr.system.isKeyDown("s") then
+        forward = forward - 1
+    end
+    if lovr.system.isKeyDown("d") then
+        sideways = sideways + 1
+    end
+    if lovr.system.isKeyDown("a") then
+        sideways = sideways - 1
+    end
 
     -- speed
     local speed = player.speed
@@ -135,11 +180,9 @@ function lovr.update(dt)
     end
 
     -- movement direction
-    local dx = (-math.sin(player.yaw) * forward
-        + math.cos(player.yaw) * sideways) * speed * dt
+    local dx = (-math.sin(player.yaw) * forward + math.cos(player.yaw) * sideways) * speed * dt
 
-    local dz = (-math.cos(player.yaw) * forward
-        - math.sin(player.yaw) * sideways) * speed * dt
+    local dz = (-math.cos(player.yaw) * forward - math.sin(player.yaw) * sideways) * speed * dt
 
     -- jump
     if lovr.system.isKeyDown("space") and player.grounded then
@@ -161,13 +204,29 @@ function lovr.update(dt)
 end
 
 function lovr.mousemoved(x, y, dx, dy)
-    if console.open then return end
+    if console.open or devmenu.open then
+        return
+    end
 
     player.yaw = player.yaw - dx * 0.003
     player.pitch = math.max(-1.5, math.min(1.5, player.pitch - dy * 0.003))
 end
 
-function lovr.keypressed(key)
+function lovr.keypressed(key, scancode, repeating)
+    ui.KeyPressed(key, repeating)
+
+    if key == "f1" then
+        devmenu.open = not devmenu.open
+            lovr.system.setMouseMode(devmenu.open and "normal" or "relative")
+        if devmenu.open then
+            lovr.system.setMouseMode("normal")
+        else
+            lovr.system.setMouseMode("relative")
+        end
+
+        return
+    end
+
     if key == "escape" then
         lovr.event.quit()
     end
@@ -175,7 +234,16 @@ function lovr.keypressed(key)
     console.keypressed(key)
 end
 
+function lovr.keyreleased(key)
+    ui.KeyReleased()
+end
+
+function lovr.wheelmoved(dx, dy)
+    ui.WheelMoved(dx, dy)
+end
+
 function lovr.textinput(text)
+    ui.TextInput(text)
     console.textinput(text)
 end
 
@@ -197,13 +265,11 @@ function lovr.draw(pass)
         pass:box(o.x, o.y, o.z, o.sx, o.sy, o.sz)
     end
 
-    -- hands
+    -- reset material
     pass:setMaterial()
     pass:setColor(1, 1, 1)
 
-    drawhands(pass)
-
-    -- ui
+    -- existing ui
     console.draw(pass, camera, math.rad(game.camera.fov))
     notice.draw(pass, camera, math.rad(game.camera.fov))
 
@@ -221,4 +287,16 @@ function lovr.draw(pass)
 
         pass:text("FPS: " .. lovr.timer.getFPS(), 90, 12, 0, 1)
     end
+
+    if devmenu.open then
+        pass:setProjection(1, lovr.math.newMat4():orthographic(pass:getDimensions()))
+        drawdevmenu(ui, notice)
+    end
+
+    -- render imgui
+    local ui_passes = ui.RenderFrame(pass)
+
+    table.insert(ui_passes, pass)
+
+    return lovr.graphics.submit(ui_passes)
 end
