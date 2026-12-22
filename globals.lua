@@ -1,6 +1,6 @@
-objects = {}
-
 player = {
+    width = 0.6,
+    height = 1.7,
     x = 0,
     y = 0,
     z = 4,
@@ -9,14 +9,21 @@ player = {
     speed = 5,
     velocityy = 0,
     grounded = true,
-    name = "player faded"
+    name = "player"
+}
+
+sound_settings = {
+    bgvol = 0 -- 0.7
 }
 
 game = {    
     plr = player,
-    dev = {fps = true},
+    sounds = sound_settings,
+    dev = {
+        fps = true,
+    },
     camera = {
         ["fov"] = 60
-    }
+    };
 }
 
