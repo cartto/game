@@ -8,21 +8,13 @@ end
 
 function playfootsteps(console, devmenu, dt, forward, sideways, running)
     local moving = forward ~= 0 or sideways ~= 0
+    local active = moving and player.grounded
+        and not console.open and not devmenu.open
 
-    local shouldplay = moving
-        and player.grounded
-        and not console.open
-        and not devmenu.open
-
-    if shouldplay then
+    if active then
         footsteps:setPitch(running and 1.5 or 1)
-
-        if not footsteps:isPlaying() then
-            footsteps:play()
-        end
-    else
-        if footsteps:isPlaying() then
-            footsteps:stop()
-        end
+        if not footsteps:isPlaying() then footsteps:play() end
+    elseif footsteps:isPlaying() then
+        footsteps:stop()
     end
 end

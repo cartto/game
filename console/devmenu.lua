@@ -1,9 +1,10 @@
 
-devmenu = {open = false}
+devmenu = { open = false }
+
 local sounds = false
 
-function drawdevmenu(ui,notice,bgnoise,concrete)
-    ui.Begin("private menu",30,30)
+function drawdevmenu(ui, notice, bgnoise, concrete)
+    ui.Begin("private menu", 30, 30)
 
     if ui.Button("test notification") then
         notice.show("tested!")
@@ -17,23 +18,21 @@ function drawdevmenu(ui,notice,bgnoise,concrete)
     ui.Separator()
     ui.Label("maps")
 
-    if ui.Button("starting room") then
-        setmap("dev",concrete)
+    for _, map in ipairs({ "dev", "parkour" }) do
+        if ui.Button(map == "dev" and "starting room" or map) then
+            setmap(map, concrete)
+        end
     end
 
-    if ui.Button("parkour") then
-        setmap("parkour",concrete)
-    end
-
-    ui.Label("current: "..tostring(currentmap or "dev"))
+    ui.Label("current: " .. tostring(currentmap or "dev"))
     ui.Separator()
 
-    game.camera.fov = ui.SliderInt("fov",game.camera.fov,60,170)
+    game.camera.fov = ui.SliderInt("fov", game.camera.fov, 60, 170)
 
     ui.Separator()
     ui.Label("player")
     ui.SameLine()
-    ui.Label("name: "..tostring(game.plr.name))
+    ui.Label("name: " .. tostring(game.plr.name))
 
     ui.End(pass)
 end

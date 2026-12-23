@@ -33,4 +33,3 @@ game = {
         lighting = shaders 
     }
 }
-
