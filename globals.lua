@@ -13,16 +13,24 @@ player = {
 }
 
 sound_settings = {
-    bgvol = 0.0 -- 0.7
+    bgvol = 0.7 -- 0.7
 }
 
-game = {    
+shaders = {
+    time = 12,
+    daylight = 1,
+    color = {0.36, 0.57, 0.81}
+}
+
+game = {
     plr = player,
     sounds = sound_settings,
     dev = {
-        fps = true,
+        fps = false
     },
     camera = {
-        ["fov"] = 60
-    };
+        fov = 60,
+        lighting = shaders 
+    }
 }
+

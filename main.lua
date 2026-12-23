@@ -2,6 +2,7 @@ require("drawings")
 require("helpers")
 require("footsteps")
 require("console.devmenu")
+local particles = require("particles")
 local ui = require("lovr-ui2d.ui2d.ui2d")
 local notice = require("notice")
 local cmds = require("console.commands")
@@ -14,25 +15,19 @@ local hudFont
 currentMap = 1
 -- map loader
 function loadmap(map)
-    objects = {}
+    local names = {
+        [1] = "start",
+        [2] = "parkour",
+        [3] = "dev"
+    }
 
-    if map == 1 then
-        setmap("dev", concrete)
-    elseif map == 2 then
-        setmap("parkour", concrete)
-    else
+    if not names[map] then
+        notice.show("map not found")
         return
     end
 
+    setmap(names[map],concrete)
     currentMap = map
-
-    -- reset player
-    player.x = 0
-    player.y = 0
-    player.z = 4
-
-    player.velocityy = 0
-    player.grounded = true
 
     player.yaw = 0
     player.pitch = 0
@@ -41,6 +36,21 @@ end
 function testfunc()
 	notice.show("is looping -> " .. tostring(bgnoise:isLooping()))
 end
+
+local function updatelighting()
+    local t = game.camera.lighting.time
+    local daylight = math.max(0, math.sin((t - 6) / 12 * math.pi))
+
+    local r = 0.015 + daylight * 0.35
+    local g = 0.02 + daylight * 0.55
+    local b = 0.06 + daylight * 0.75
+
+    game.camera.lighting.daylight = daylight
+    game.camera.lighting.color = {r, g, b}
+
+    lovr.graphics.setBackgroundColor(r, g, b)
+end
+
 function loadcommands()
 	cmds:add("print", function(txt)
 		print(txt)
@@ -81,17 +91,38 @@ function loadcommands()
 		testfunc()
 	end)
 	cmds:add("map", function(map)
-    local id = tonumber(map)
-    local map_info = {[1] = "test", [2] = "parkour"}
-    notice.show("map " .. map_info[id].. " loaded")
-	loadmap(id)
-	console.open = false
-end)
+		local id = tonumber(map)
+		loadmap(id)
+
+		if id and id >= 1 and id <= 3 then
+			notice.show("map loaded: " .. id)
+		end
+
+		console.open = false
+	end)
+	cmds:add("time", function(value)
+		value = tonumber(value)
+
+		if not value or value < 0 or value > 24 then
+			notice.show("usage: time <0-24>")
+			console.open = false
+			return
+		end
+
+		game.camera.lighting.time = value
+		updatelighting()
+
+		notice.show("time set to " .. value)
+		console.open = false
+	end)
 end
 
 function lovr.load()
 	loadcommands()
     loadfootsteps()
+
+	-- skybox
+	sky = lovr.graphics.newTexture("/assets/sky.hdr")
 
     -- imgui
 	ui.Init("lovr", 16)
@@ -128,7 +159,7 @@ function lovr.load()
 			b = 1
 		}
 	}
-	lovr.graphics.setBackgroundColor(0.12, 0.12, 0.14)
+	updatelighting()
 	loadmap(1)
 end
 function lovr.update(dt)
@@ -176,21 +207,31 @@ function lovr.update(dt)
 	local dx = (- math.sin(player.yaw) * forward + math.cos(player.yaw) * sideways) * speed * dt
 	local dz = (- math.cos(player.yaw) * forward - math.sin(player.yaw) * sideways) * speed * dt
 
-    -- jump
+	-- jump
 	if lovr.system.isKeyDown("space") and player.grounded then
 		player.velocityy = 7
 		player.grounded = false
+		particles.jump(player.x,player.y,player.z)
 	end
 
-    -- gravity
+	-- gravity
 	player.velocityy = player.velocityy - 18 * dt
 	local dy = player.velocityy * dt
 
-    --footsteps sfx
-    playfootsteps(console, devmenu, dt, forward, sideways, lovr.system.isKeyDown("lshift"))
-    
+	-- footsteps
+	playfootsteps(console,devmenu,dt,forward,sideways,
+		lovr.system.isKeyDown("lshift"))
+
 	-- collision
-	collision.move(player, objects, dx, dy, dz)
+	local wasGrounded = player.grounded
+	collision.move(player,objects,dx,dy,dz)
+
+	-- landing effect
+	if not wasGrounded and player.grounded then
+		particles.land(player.x,player.y,player.z)
+	end
+
+	particles.update(dt,player)
 end
 
 function lovr.mousemoved(x, y, dx, dy)
@@ -234,6 +275,17 @@ function lovr.draw(pass)
 	camera:rotate(player.yaw, 0, 1, 0)
 	camera:rotate(player.pitch, 1, 0, 0)
 	pass:setViewPose(1, camera)
+	-- skybox
+	pass:setShader()
+	local color = game.camera.lighting.color
+	pass:setColor(
+		0.15 + color[1] * 2,
+		0.15 + color[2] * 2,
+		0.15 + color[3] * 2
+	)
+	pass:skybox(sky)
+	pass:setColor(1, 1, 1)
+	
 	pass:setProjection("perspective", math.rad(game.camera.fov))
 
     -- map
@@ -242,6 +294,8 @@ function lovr.draw(pass)
 		pass:setColor(o.r, o.g, o.b)
 		pass:box(o.x, o.y, o.z, o.sx, o.sy, o.sz)
 	end
+
+	particles.draw(pass)
 
     -- reset material
 	pass:setMaterial()
