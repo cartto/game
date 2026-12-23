@@ -69,10 +69,15 @@ function collision.move(p,objects,dx,dy,dz)
         end
     end
 
-    p.y = math.max(0,nextY)
-    if p.y == 0 then
+   p.y = nextY
+
+    -- fall death
+    if p.y < -30 then
+        local s = mapspawn or {x=0,y=0,z=4}
+        p.x,p.y,p.z = s.x,s.y,s.z
         p.velocityy = 0
         p.grounded = true
+        return
     end
 
     for _,o in pairs(objects) do

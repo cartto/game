@@ -11,6 +11,33 @@ local concrete
 local bgnoise
 local hudFont
 
+currentMap = 1
+-- map loader
+function loadmap(map)
+    objects = {}
+
+    if map == 1 then
+        setmap("dev", concrete)
+    elseif map == 2 then
+        setmap("parkour", concrete)
+    else
+        return
+    end
+
+    currentMap = map
+
+    -- reset player
+    player.x = 0
+    player.y = 0
+    player.z = 4
+
+    player.velocityy = 0
+    player.grounded = true
+
+    player.yaw = 0
+    player.pitch = 0
+end
+
 function testfunc()
 	notice.show("is looping -> " .. tostring(bgnoise:isLooping()))
 end
@@ -53,33 +80,13 @@ function loadcommands()
 	cmds:add("test", function()
 		testfunc()
 	end)
-end
-
-currentMap = 1
-
-function loadmap(map)
-    objects = {}
-
-    if map == 1 then
-        setmap("start", concrete)
-    elseif map == 2 then
-        parkourmap(concrete)
-    else
-        return
-    end
-
-    currentMap = map
-
-    -- reset player
-    player.x = 0
-    player.y = 0
-    player.z = 4
-
-    player.velocityy = 0
-    player.grounded = true
-
-    player.yaw = 0
-    player.pitch = 0
+	cmds:add("map", function(map)
+    local id = tonumber(map)
+    local map_info = {[1] = "test", [2] = "parkour"}
+    notice.show("map " .. map_info[id].. " loaded")
+	loadmap(id)
+	console.open = false
+end)
 end
 
 function lovr.load()

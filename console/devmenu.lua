@@ -18,19 +18,17 @@ function drawdevmenu(ui,notice,bgnoise,concrete)
     ui.Label("maps")
 
     if ui.Button("starting room") then
-        setmap("start",concrete)
+        setmap("dev",concrete)
     end
 
     if ui.Button("parkour") then
         setmap("parkour",concrete)
     end
 
-    ui.Label("current: "..tostring(currentmap or "start"))
+    ui.Label("current: "..tostring(currentmap or "dev"))
     ui.Separator()
 
-    game.camera.fov = ui.SliderInt(
-        "fov",game.camera.fov,60,170
-    )
+    game.camera.fov = ui.SliderInt("fov",game.camera.fov,60,170)
 
     ui.Separator()
     ui.Label("player")
