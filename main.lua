@@ -149,8 +149,9 @@ end
 
 function lovr.update(dt)
     notice.update(dt)
-
-    -- imgui input
+	console.update(dt)
+    
+	-- imgui input
     ui.InputInfo()
 
     -- movement input
