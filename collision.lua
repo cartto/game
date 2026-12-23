@@ -1,100 +1,88 @@
 
 local collision = {}
+local half,height = 0.3,1.7
 
-local half = 0.3
-local height = 1.7
+local function hit(p,o)
+    return p.x+half > o.x-o.sx/2
+    and p.x-half < o.x+o.sx/2
+    and p.y < o.y+o.sy/2
+    and p.y+height > o.y-o.sy/2
+    and p.z+half > o.z-o.sz/2
+    and p.z-half < o.z+o.sz/2
+end
 
-function collision.move(player, objects, dx, dy, dz)
-    -- Horizontal X
-    local nextX = player.x + dx
-
-    for _, o in pairs(objects) do
-        if type(o) == "table" and o.sx then
-            local minX = o.x - o.sx / 2
-            local maxX = o.x + o.sx / 2
-            local minY = o.y - o.sy / 2
-            local maxY = o.y + o.sy / 2
-            local minZ = o.z - o.sz / 2
-            local maxZ = o.z + o.sz / 2
-
-            if player.y < maxY and player.y + height > minY
-                and player.z + half > minZ and player.z - half < maxZ then
-
-                if dx > 0 and player.x + half <= minX then
-                    nextX = math.min(nextX, minX - half)
-                elseif dx < 0 and player.x - half >= maxX then
-                    nextX = math.max(nextX, maxX + half)
+function collision.move(p,objects,dx,dy,dz)
+    for _,o in pairs(objects) do
+        if o.sx and not o.kill then
+            if p.y < o.y+o.sy/2
+            and p.y+height > o.y-o.sy/2
+            and p.z+half > o.z-o.sz/2
+            and p.z-half < o.z+o.sz/2 then
+                if dx > 0 and p.x+half <= o.x-o.sx/2 then
+                    dx = math.min(dx,o.x-o.sx/2-half-p.x)
+                elseif dx < 0 and p.x-half >= o.x+o.sx/2 then
+                    dx = math.max(dx,o.x+o.sx/2+half-p.x)
                 end
             end
         end
     end
+    p.x = p.x+dx
 
-    player.x = nextX
-
-    -- Horizontal Z
-    local nextZ = player.z + dz
-
-    for _, o in pairs(objects) do
-        if type(o) == "table" and o.sx then
-            local minX = o.x - o.sx / 2
-            local maxX = o.x + o.sx / 2
-            local minY = o.y - o.sy / 2
-            local maxY = o.y + o.sy / 2
-            local minZ = o.z - o.sz / 2
-            local maxZ = o.z + o.sz / 2
-
-            if player.y < maxY and player.y + height > minY
-                and player.x + half > minX and player.x - half < maxX then
-
-                if dz > 0 and player.z + half <= minZ then
-                    nextZ = math.min(nextZ, minZ - half)
-                elseif dz < 0 and player.z - half >= maxZ then
-                    nextZ = math.max(nextZ, maxZ + half)
+    for _,o in pairs(objects) do
+        if o.sx and not o.kill then
+            if p.y < o.y+o.sy/2
+            and p.y+height > o.y-o.sy/2
+            and p.x+half > o.x-o.sx/2
+            and p.x-half < o.x+o.sx/2 then
+                if dz > 0 and p.z+half <= o.z-o.sz/2 then
+                    dz = math.min(dz,o.z-o.sz/2-half-p.z)
+                elseif dz < 0 and p.z-half >= o.z+o.sz/2 then
+                    dz = math.max(dz,o.z+o.sz/2+half-p.z)
                 end
             end
         end
     end
+    p.z = p.z+dz
 
-    player.z = nextZ
+    local oldY = p.y
+    local nextY = p.y+dy
+    p.grounded = false
 
-    -- Vertical movement
-    local oldY = player.y
-    local nextY = player.y + dy
+    for _,o in pairs(objects) do
+        if o.sx and not o.kill
+        and p.x+half > o.x-o.sx/2
+        and p.x-half < o.x+o.sx/2
+        and p.z+half > o.z-o.sz/2
+        and p.z-half < o.z+o.sz/2 then
+            local top = o.y+o.sy/2
+            local bottom = o.y-o.sy/2
 
-    player.grounded = false
-
-    for _, o in pairs(objects) do
-        if type(o) == "table" and o.sx then
-            local minX = o.x - o.sx / 2
-            local maxX = o.x + o.sx / 2
-            local minZ = o.z - o.sz / 2
-            local maxZ = o.z + o.sz / 2
-
-            if player.x + half > minX and player.x - half < maxX
-                and player.z + half > minZ and player.z - half < maxZ then
-
-                local top = o.y + o.sy / 2
-                local bottom = o.y - o.sy / 2
-
-                if dy <= 0 and oldY >= top and nextY <= top then
-                    nextY = top
-                    player.velocityy = 0
-                    player.grounded = true
-
-                elseif dy > 0 and oldY + height <= bottom
-                    and nextY + height >= bottom then
-                    nextY = bottom - height
-                    player.velocityy = 0
-                end
+            if dy <= 0 and oldY >= top and nextY <= top then
+                nextY = top
+                p.velocityy = 0
+                p.grounded = true
+            elseif dy > 0 and oldY+height <= bottom
+            and nextY+height >= bottom then
+                nextY = bottom-height
+                p.velocityy = 0
             end
         end
     end
 
-    player.y = math.max(0, nextY)
+    p.y = math.max(0,nextY)
+    if p.y == 0 then
+        p.velocityy = 0
+        p.grounded = true
+    end
 
-    if player.y == 0 then
-        player.velocityy = 0
-        player.grounded = true
+    for _,o in pairs(objects) do
+        if o.kill and hit(p,o) then
+            local s = mapspawn or {x=0,y=0,z=4}
+            p.x,p.y,p.z = s.x,s.y,s.z
+            p.velocityy = 0
+            p.grounded = true
+            return
+        end
     end
 end
 

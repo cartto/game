@@ -61,7 +61,7 @@ function loadmap(map)
     objects = {}
 
     if map == 1 then
-        devmap(concrete)
+        setmap("start", concrete)
     elseif map == 2 then
         parkourmap(concrete)
     else
