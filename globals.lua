@@ -6,14 +6,14 @@ player = {
     z = 4,
     yaw = 0,
     pitch = 0,
-    speed = 5,
+    speed = 20,
     velocityy = 0,
     grounded = true,
     name = "player"
 }
 
 sound_settings = {
-    bgvol = 0.7 -- 0.7
+    bgvol = 0.0 -- 0.7
 }
 
 game = {    

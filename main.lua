@@ -10,6 +10,7 @@ local collision = require("collision")
 local concrete
 local bgnoise
 local hudFont
+
 function testfunc()
 	notice.show("is looping -> " .. tostring(bgnoise:isLooping()))
 end
@@ -53,6 +54,34 @@ function loadcommands()
 		testfunc()
 	end)
 end
+
+currentMap = 1
+
+function loadmap(map)
+    objects = {}
+
+    if map == 1 then
+        devmap(concrete)
+    elseif map == 2 then
+        parkourmap(concrete)
+    else
+        return
+    end
+
+    currentMap = map
+
+    -- reset player
+    player.x = 0
+    player.y = 0
+    player.z = 4
+
+    player.velocityy = 0
+    player.grounded = true
+
+    player.yaw = 0
+    player.pitch = 0
+end
+
 function lovr.load()
 	loadcommands()
     loadfootsteps()
@@ -93,7 +122,7 @@ function lovr.load()
 		}
 	}
 	lovr.graphics.setBackgroundColor(0.12, 0.12, 0.14)
-	devmap(concrete)
+	loadmap(1)
 end
 function lovr.update(dt)
 	notice.update(dt)
@@ -109,18 +138,19 @@ function lovr.update(dt)
     -- movement input
 	local forward = 0
 	local sideways = 0
+
 	if lovr.system.isKeyDown("w") then
-		forward = forward + 1
-	end
-	if lovr.system.isKeyDown("s") then
-		forward = forward - 1
-	end
-	if lovr.system.isKeyDown("d") then
-		sideways = sideways + 1
-	end
-	if lovr.system.isKeyDown("a") then
-		sideways = sideways - 1
-	end
+        forward = forward + 1
+    end
+    if lovr.system.isKeyDown("s") then
+        forward = forward - 1
+    end
+    if lovr.system.isKeyDown("d") then
+        sideways = sideways + 1
+    end
+    if lovr.system.isKeyDown("a") then
+        sideways = sideways - 1
+    end
 
     -- speed
     local speed = player.speed
@@ -151,13 +181,11 @@ function lovr.update(dt)
 
     --footsteps sfx
     playfootsteps(console, devmenu, dt, forward, sideways, lovr.system.isKeyDown("lshift"))
-    -- collision
+    
+	-- collision
 	collision.move(player, objects, dx, dy, dz)
-
-    -- arena boundaries
-	player.x = math.max(- 5.3, math.min(5.3, player.x))
-	player.z = math.max(- 5.3, math.min(5.3, player.z))
 end
+
 function lovr.mousemoved(x, y, dx, dy)
 	if console.open or devmenu.open then
 		return
@@ -230,7 +258,7 @@ function lovr.draw(pass)
 	end
 	if devmenu.open then
 		pass:setProjection(1, lovr.math.newMat4():orthographic(pass:getDimensions()))
-		drawdevmenu(ui, notice, bgnoise)
+		drawdevmenu(ui, notice, bgnoise, concrete)
 	end
 
     -- render imgui
